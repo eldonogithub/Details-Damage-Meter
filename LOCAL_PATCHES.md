@@ -38,8 +38,29 @@ Installed package: `Details.20261015.15339.172` (Retail interface 120105).
 
 ## Maintaining and installing
 
-Fetch upstream updates, merge them into this branch, inspect conflicts and retest
-the cases above. Do not replace the whole live AddOns directory with this raw
+Keep all local changes, including these notes, on `fixes/retail-local-patches`.
+Keep the fork's `master` clean: it mirrors `Tercioo/Details-Damage-Meter:master`
+and must not receive local fixes. Git remotes are `origin` for our fork and
+`upstream` for Tercioo's repository.
+
+When updating (on request, not on an automatic schedule):
+
+```sh
+git fetch upstream
+git switch master
+git merge --ff-only upstream/master
+git push origin master
+git switch fixes/retail-local-patches
+git merge master
+# Review conflicts and validate the fixes before publishing.
+git push origin fixes/retail-local-patches
+```
+
+If `master` cannot fast-forward, investigate the divergence instead of resetting
+or force-pushing. Merge our updated `master` into the fixes branch as needed;
+never merge the fixes branch into `master`. Retest the cases above.
+
+Do not replace the whole live AddOns directory with this raw
 source checkout: `.pkgmeta` moves the bundled plugin directories during packaging.
 For these fixes, the installed paths are:
 
