@@ -242,9 +242,7 @@ do --player damage taken
     end
 
     function encounterDetails.RefreshDamageTakenScroll(combatObject)
-        --this is a trick to use the refresh window function to set the data in order insted of doing the process manually
-        Details.atributo_damage:RefreshWindow({}, combatObject, _, {key = "damage_taken", modo = CONST_DETAILS_MODE_GROUP})
-
+        -- Build summary rows directly: RefreshWindow requires a real meter instance on Retail.
         local damageContainer = combatObject:GetContainer(DETAILS_ATTRIBUTE_DAMAGE)
 
         ---@type {key1: actorname, key2: number}[]
@@ -252,10 +250,11 @@ do --player damage taken
         for _, actorObject in damageContainer:ListActors() do
             if (actorObject:IsGroupPlayer()) then
                 data[#data+1] = {actorObject:Name(), actorObject.damage_taken}
-            else
-                break
             end
         end
+        table.sort(data, function(left, right)
+            return left[2] > right[2]
+        end)
 
         edFrame.damageTakenByPlayersScroll:SetData(data)
         edFrame.damageTakenByPlayersScroll:Refresh()
