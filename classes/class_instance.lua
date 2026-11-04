@@ -3715,6 +3715,10 @@ function Details:SendApocalypseReport()
 		for i, data in ipairs(reportData.combatSources) do
 			local name = data.name
 			local total = data.totalAmount
+			if (issecretvalue(name) or issecretvalue(total)) then
+				Details:Msg("Report data is secret, try after combat.")
+				return
+			end
 			local percent = format("%.1f%%", totalAmount > 0 and (total / totalAmount) * 100 or 0)
 			reportLines[#reportLines+1] = {name = name, total = total, percent = percent, result = ""}
 		end
@@ -3746,12 +3750,12 @@ function Details:SendApocalypseReport()
 			end
 			Details.fontstring_len:SetText(total)
 			local len = Details.fontstring_len:GetStringWidth()
-			if (len > biggest_len) then
+			if (not issecretvalue(len) and not issecretvalue(biggest_len) and len > biggest_len) then
 				biggest_len = len
 			end
 		end
 
-		if (biggest_len > 130) then
+		if (not issecretvalue(biggest_len) and biggest_len > 130) then
 			biggest_len = 130
 		end
 
@@ -3764,7 +3768,7 @@ function Details:SendApocalypseReport()
 			Details.fontstring_len:SetText(name)
 			local len = Details.fontstring_len:GetStringWidth()
 
-			while (len < biggest_len) do
+			while (not issecretvalue(len) and not issecretvalue(biggest_len) and len < biggest_len) do
 				name = name .. "."
 				Details.fontstring_len:SetText(name)
 				len = Details.fontstring_len:GetStringWidth()
