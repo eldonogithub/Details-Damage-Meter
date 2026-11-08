@@ -737,7 +737,7 @@ do -- ~interrupt
     end
 
     function encounterDetails.RefreshInterruptsScoll(combatObject)
-        Details.atributo_misc:RefreshWindow({}, combatObject, _, {key = "interrupt", modo = CONST_DETAILS_MODE_GROUP})
+        -- Aggregate directly; RefreshWindow requires a real meter instance on Retail.
 
         local data = {}
 
@@ -749,15 +749,11 @@ do -- ~interrupt
 
         for index, actorObject in utilityActorContainer:ListActors() do
             ---@cast actorObject actorutility
-            if (not actorObject:IsGroupPlayer()) then
-                break
-            end
-
             local actorName = actorObject:Name()
 
             --amount of interrupts
             local interrupts = actorObject.interrupt
-            if (interrupts and interrupts > 0) then
+            if (actorObject:IsGroupPlayer() and interrupts and interrupts > 0) then
                 local spellsInterrupted = actorObject.interrompeu_oque
 
                 for spellId, interruptAmount in pairs(spellsInterrupted) do
@@ -922,7 +918,7 @@ do -- ~dispel
     end
 
     function encounterDetails.RefreshDispelsScoll(combatObject)
-        Details.atributo_misc:RefreshWindow({}, combatObject, _, {key = "dispell", modo = CONST_DETAILS_MODE_GROUP})
+        -- The local spell totals are sorted below; no meter refresh is needed.
         local utilityActorContainer = combatObject:GetContainer(DETAILS_ATTRIBUTE_MISC)
 
         local dispelledHarfulSpells = {}
@@ -930,15 +926,11 @@ do -- ~dispel
         for index, actorObject in utilityActorContainer:ListActors() do
             ---@cast actorObject actorutility
 
-            if (not actorObject:IsGroupPlayer()) then
-                break
-            end
-
             local actorName = actorObject:Name()
 
             --amount of dispels
             local dispels = actorObject.dispell
-            if (dispels and dispels > 0) then
+            if (actorObject:IsGroupPlayer() and dispels and dispels > 0) then
                 ---@type table<number, number>
                 local spellsDispelled = actorObject.dispell_oque
 

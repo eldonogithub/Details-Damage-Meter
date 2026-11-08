@@ -19,6 +19,9 @@ Installed package: `Details.20261015.15339.172` (Retail interface 120105).
    Retail's Blizzard-meter path treats that table as a window and attempts to
    call the missing `GetMode` method. Removing the early loop break also avoids
    assuming that the source container has already been sorted group-first.
+   Interrupts and dispels now also aggregate directly instead of calling
+   `atributo_misc:RefreshWindow` with an empty instance. Their loops filter group
+   players individually, so an earlier NPC does not truncate the results.
 
 ## Validation and limits
 
