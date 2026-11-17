@@ -278,6 +278,15 @@ end
 local applyOnRedraw = function(instanceObject)
 end
 
+--the editor also runs this when it builds the menu, with the value unchanged, so it stays out of the way while a
+--performance profile decides whether the bars animate. the saved value takes over when that profile ends
+---@param instanceObject instance
+local applyBarAnimation = function(instanceObject)
+	if (not Details:HavePerformanceProfileEnabled()) then
+		Details:SetUseAnimations(Details.use_row_animations)
+	end
+end
+
 --bar icons
 --the arena role icon and its size share one setter, so both are passed every time
 ---@param instanceObject instance
@@ -1462,6 +1471,7 @@ local buildBarsRegistration = function(previewInstance)
 		Object = collectBarWidgets(previewInstance, "statusbar"),
 		profileKeyMap = FRAME_KEY_MAP,
 		extraOptions = {
+			asGlobalSetting(option("use_row_animations", "toggle", Loc["STRING_OPTIONS_ANIMATEBARS"], applyBarAnimation, Loc["STRING_OPTIONS_ANIMATEBARS_DESC"])),
 			withRange(option("row_info.height", "range", Loc["STRING_OPTIONS_BAR_HEIGHT"], applyBarHeight, Loc["STRING_OPTIONS_BAR_HEIGHT_DESC"]), 10, 30, 1),
 			withRange(option("row_info.space.between", "range", Loc["STRING_OPTIONS_BAR_SPACING"], applyBarSpacing, Loc["STRING_OPTIONS_BAR_SPACING_DESC"]), -2, 10, 0.1, true),
 			withList(option("row_info.texture", "select", Loc["STRING_TEXTURE"], applyBarTexture, Loc["STRING_OPTIONS_BAR_TEXTURE_DESC"]), buildStatusBarTextureList),
@@ -1577,13 +1587,10 @@ local buildBarNameTextRegistration = function(previewInstance)
 		withRange(option("row_info.texts[1].shadow.offset[2]", "range", Loc["STRING_OPTIONS_DESIGNER_SHADOW_OFFSET_Y"], applyNameShadowOffset), -5, 5, 1),
 	})
 
-	--writing the unit name in latin letters is offered only on the classic versions
-	if (not detailsFramework.IsAddonApocalypseWow()) then
-		appendOptions(extraOptions, {
-			{widget = "blank"},
-			option("row_info.textL_translit_text", "toggle", Loc["STRING_OPTIONS_TEXT_LTRANSLIT"], applyTranslitName, Loc["STRING_OPTIONS_TEXT_LTRANSLIT_DESC"]),
-		})
-	end
+	appendOptions(extraOptions, {
+		{widget = "blank"},
+		option("row_info.textL_translit_text", "toggle", Loc["STRING_OPTIONS_TEXT_LTRANSLIT"], applyTranslitName, Loc["STRING_OPTIONS_TEXT_LTRANSLIT_DESC"]),
+	})
 
 	return {
 		id = "BARNAMETEXT",
