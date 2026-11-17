@@ -8,7 +8,6 @@
 --damage object
 	local Details = _G.Details
 	local Loc = LibStub("AceLocale-3.0"):GetLocale( "Details" )
-	local Translit = LibStub("LibTranslit-1.0")
 	local gump = Details.gump
 	local _ = nil
 	local detailsFramework = DetailsFramework
@@ -1847,9 +1846,22 @@ function Details:RefreshWindowAddOnApocalypse(instanceObject, session, durationI
 
 	local baseframe = instanceObject.baseframe
 	baseframe.reportData = session
-
 	---@type damagemeter_combat_source[]
 	local combatSources = session.combatSources
+
+	local attributeId = instanceObject:GetAttributeType()
+	if attributeId == 9 and combatSources then
+		combatSources = detailsFramework.table.reverse(combatSources)
+		for i = #combatSources, 1, -1 do
+			local thisPlayerDeath = combatSources[i]
+			if not issecretvalue(thisPlayerDeath.deathRecapID) then
+				if not thisPlayerDeath.deathRecapID or thisPlayerDeath.deathRecapID <= 0 then
+					table.remove(combatSources, i)
+				end
+			end
+		end
+	end
+
 	if not combatSources or #combatSources == 0 then
 		--review is this is really necessary
 		---@type combat
@@ -1860,17 +1872,6 @@ function Details:RefreshWindowAddOnApocalypse(instanceObject, session, durationI
 		instanceObject.rows_showing = 0
 
 		return Details:HideBarsNotInUse(instanceObject, damageContainer, 0.01), "", 0, 0
-	end
-
-	local attributeId = instanceObject:GetAttributeType()
-	if attributeId == 9 then
-		combatSources = detailsFramework.table.reverse(combatSources)
-		for i = #combatSources, 1, -1 do
-			local thisPlayerDeath = combatSources[i]
-			if thisPlayerDeath.deathRecapID == -1 then
-				--table.remove(combatSources, i)
-			end
-		end
 	end
 
     ---@type attributeid, attributeid
@@ -3179,7 +3180,7 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 	instanceLine.deathRecapId = source.deathRecapID
 
 	local _, instanceType = GetInstanceInfo()
-	if instanceType == "arena" then
+	if instanceType == "arena" and not source.isSpellRow then
 		local okey, errortext = pcall(function() --Details.PvPPlayers
 			if UnitName(actorName) == nil then
 				instanceLine.textura:SetVertexColor(detailsFramework:ParseColors(Details.class_colors.ARENA_YELLOW))
@@ -3196,22 +3197,20 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 
 	local canShowPercent = false
 
-	if not issecretvalue(actorName) then
-		if Details.righttext_simple_formatting.use_alignment then
-			if (instance.row_info.show_percent) then
-				canShowPercent = true
-			end
-		else
-			canShowPercent = true
-		end
+	if not issecretvalue(actorName) and not issecretvalue(value) then
+		canShowPercent = instance.row_info.show_percent
 
 		if source.amountPerSecond < 1 then
 			source.amountPerSecond = 1
 		end
 	end
 
-	if (Details.remove_realm_from_name) then
+	if (Details.remove_realm_from_name and not source.isSpellRow) then
 		actorName = Details:RemoveRealmName(source.name, source.sourceGUID)
+	end
+
+	if (instance.row_info.textL_translit_text and not source.isSpellRow) then
+		actorName = Details:TransliterateName(actorName)
 	end
 
 	if (instance.row_info.textL_show_number) then
@@ -3237,7 +3236,7 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 	local t = {
 		aID = nil, -- 0
 		spellicon = nil, --0
-		spec = detailsFramework:GetSpecInfoFromSpecIcon(specIcon), --0
+		spec = not issecretvalue(specIcon) and detailsFramework:GetSpecInfoFromSpecIcon(specIcon) or nil, --0
 		serial = "",
 		enemy = false,
 		thisSpecIcon = instanceLine.blzSpecIcon,
@@ -3248,7 +3247,23 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 
 	Details.SetClassIcon(t, instanceLine.icone_classe, instance, classFilename)
 
-	if updateStatusbarColor then
+	if (source.isSpellRow) then
+		instanceLine.icone_classe:SetTexture(source.spellIcon)
+		instanceLine.icone_classe:SetTexCoord(0.078125, 0.921875, 0.078125, 0.921875)
+		instanceLine.icone_classe:SetVertexColor(1, 1, 1)
+	end
+
+	--player custom bar color, replaces the class color and the arena colors
+	local selfColor = Details.class_colors.SELF
+	if (Details.use_self_color and selfColor and not source.isSpellRow and isPlayer) then
+		if updateStatusbarColor then
+			t.customColor = selfColor
+			Details.SetBarColors(t, instanceLine, instance, selfColor[1], selfColor[2], selfColor[3])
+		else
+			--arena rows only paint the bar texture, keep it that way to not leave the color on the background of a reused line
+			instanceLine.textura:SetVertexColor(selfColor[1], selfColor[2], selfColor[3], 1)
+		end
+	elseif updateStatusbarColor then
 		local classColor = Details.class_colors[classFilename or "UNGROUPPLAYER"]
 		if (classColor) then
 			Details.SetBarColors(t, instanceLine, instance, classColor[1], classColor[2], classColor[3])
@@ -3259,7 +3274,7 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 	end
 
 	if mainDisplay == DETAILS_ATTRIBUTE_DAMAGE then
-		if (subDisplay == DETAILS_SUBATTRIBUTE_DAMAGEDONE or subDisplay == DETAILS_SUBATTRIBUTE_DAMAGETAKEN) then
+		if (subDisplay == DETAILS_SUBATTRIBUTE_DAMAGEDONE or subDisplay == DETAILS_SUBATTRIBUTE_DAMAGETAKEN or attributeId == DETAILS_SUBATTRIBUTE_DAMAGEMYSPELLS) then
 			if canShowPercent then
 				local ruleToUse = 3 --total dps percent
 				local percentValue
@@ -3324,7 +3339,7 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 		end
 
 	elseif mainDisplay == DETAILS_ATTRIBUTE_HEAL then
-		if (subDisplay == DETAILS_SUBATTRIBUTE_HEALDONE or subDisplay == DETAILS_SUBATTRIBUTE_OVERHEAL) then
+		if (subDisplay == DETAILS_SUBATTRIBUTE_HEALDONE or subDisplay == DETAILS_SUBATTRIBUTE_OVERHEAL or attributeId == DETAILS_SUBATTRIBUTE_HEALMYSPELLS) then
 			if canShowPercent then
 				local ruleToUse = 3 --total hps percent
 				local percentValue
@@ -3385,20 +3400,24 @@ function Details:UpdateBarApocalypseWow(instanceLine, source, instance, topValue
 		elseif (subDisplay == DETAILS_SUBATTRIBUTE_DEATH) then
 			local ruleToUse = -1 --total
 			--print("instanceLine.deathTime is secret:", issecretvalue(instanceLine.deathTime))
+
 			local timeOfDeath = instanceLine.deathTime
 			if not issecretvalue(instanceLine.deathTime) then
 				timeOfDeath = detailsFramework:IntegerToTimer(instanceLine.deathTime)
 			else
 				--waiting a solution from blizzard
+				timeOfDeath = "??"
 			end
+
 			local recapId = instanceLine.deathRecapId
-			if recapId == -1 and instanceLine.classFilename == "HUNTER" then
-				Details:SimpleFormat(instanceLine.lineText2, instanceLine.lineText3, instanceLine.lineText4,
-				format("%s (*?*)", timeOfDeath, recapId), nil, nil, ruleToUse)
+			if type(recapId) == "number" and recapId <= 0 then
+				--Details:SimpleFormat(instanceLine.lineText2, instanceLine.lineText3, instanceLine.lineText4,
+				--format("%s (*?*)", timeOfDeath, recapId), nil, nil, ruleToUse)
 			else
 				Details:SimpleFormat(instanceLine.lineText2, instanceLine.lineText3, instanceLine.lineText4,
 				format("%s", timeOfDeath), nil, nil, ruleToUse)
 			end
+
 			instanceLine.statusbar:SetMinMaxValues(0, 100)
 			instanceLine.statusbar:SetValue(100)
 			--percentNumber = math.floor((deathsTotal/instanceObject.top) * 100)
@@ -3936,7 +3955,7 @@ function Details:SetBarLeftText(bar, instance, enemy, arenaEnemy, arenaAlly, usi
 	if (instance.row_info.textL_translit_text) then
 		if (not self.transliteratedName) then
 			--translate cyrillic alphabet to western alphabet by Vardex(https://github.com/Vardex May 22, 2019)
-			self.transliteratedName = Translit:Transliterate(self.displayName, "!")
+			self.transliteratedName = Details:TransliterateName(self.displayName)
 		end
 		self.displayName = self.transliteratedName or self.displayName
 	end
@@ -4152,7 +4171,7 @@ function Details:SetClassIcon(texture, instance, class) --[[exported]] --~icons
 	else
 		if (instance and instance.row_info.use_spec_icons) then
 			if (self.thisSpecIcon) then
-				local specInfo = detailsFramework:GetSpecInfoFromSpecIcon(self.thisSpecIcon)
+				local specInfo = not issecretvalue(self.thisSpecIcon) and detailsFramework:GetSpecInfoFromSpecIcon(self.thisSpecIcon)
 				local specId = specInfo and specInfo.specId
 
 				if (specId and not Details.class_specs_coords[specId]) then
@@ -4743,7 +4762,7 @@ function damageClass:ToolTip_DamageDone(instance, numero, barra, keydown)
 					for _spellid, _skill in pairs(petActor:GetActorSpells()) do
 						local formattedPetName = petName:gsub((" <.*"), "")
 						if (instance.row_info.textL_translit_text) then
-							formattedPetName = Translit:Transliterate(formattedPetName, "!")
+							formattedPetName = Details:TransliterateName(formattedPetName)
 						end
 						ActorSkillsSortTable [#ActorSkillsSortTable+1] = {_spellid, _skill.total, _skill.total/meu_tempo, formattedPetName}
 					end
@@ -4978,7 +4997,7 @@ function damageClass:ToolTip_DamageDone(instance, numero, barra, keydown)
 				petName = damageTable[1]:gsub(("%s%<.*"), "")
 
 				if (instance.row_info.textL_translit_text) then
-					petName = Translit:Transliterate(petName, "!")
+					petName = Details:TransliterateName(petName)
 				end
 
 				if (instance.sub_atributo == 1) then
