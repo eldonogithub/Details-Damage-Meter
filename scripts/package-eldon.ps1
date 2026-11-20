@@ -19,12 +19,12 @@ foreach ($plugin in $plugins) {
 foreach ($file in (Get-ChildItem -LiteralPath $main -Recurse -File | Where-Object Extension -in '.lua','.xml','.toc')) {
     $text = [IO.File]::ReadAllText($file.FullName)
     foreach ($old in $names.Keys) { $text = $text.Replace($old, $names[$old]) }
-    $text = [regex]::Replace($text, '(?i)(Interface[\\/]+AddOns[\\/]+)Details(?=[\\/])', '1DetailsEldon')
+    $text = [regex]::Replace($text, '(?i)(Interface[\\/]+AddOns[\\/]+)Details(?=[\\/])', '${1}DetailsEldon')
     $text = $text.Replace('GetAddOnMetadata("Details",', 'GetAddOnMetadata("DetailsEldon",')
     $text = $text.Replace('addonName == "Details"', 'addonName == "DetailsEldon"')
     if ($file.Extension -eq '.toc') {
         $text = [regex]::Replace($text, '(?m)^## X-(Curse-Project-ID|Wago-ID):[^\r\n]*\r?\n', '')
-        $text = [regex]::Replace($text, '(?m)^(## (?:RequiredDeps|Dependencies|OptionalDeps):.*)\bDetails\b', '1DetailsEldon')
+        $text = [regex]::Replace($text, '(?m)^(## (?:RequiredDeps|Dependencies|OptionalDeps):.*)\bDetails\b', '${1}DetailsEldon')
         $text = $text.Replace('## Title: Details!', '## Title: Details! Eldon')
         $text = $text.Replace('@project-version@', 'Eldon-1.0.0')
     }
