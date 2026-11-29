@@ -2,12 +2,12 @@
 
 Branch: `fixes/retail-local-patches`
 
-Base: upstream `master` at `d1e8ad7226616b4a796eebc6ca3ed905ef410b64`.
+Base: upstream `master` at `1b6a2e6f6d7021c0aa2017dff34180050fc935be`.
 Installed package: `Details.20261015.15339.172` (Retail interface 120105).
 
 ## Changes
 
-1. `frames/window_switch.lua`: clear old anchors before positioning the shared
+1. Upstream now clears old anchors in `frames/window_switch.lua` before positioning the shared
    switch window against another meter window. Addresses the reported anchor
    family connection error, including the tutorial and segment paths.
 2. `frames/window_breakdown_midnight/section_players.lua`: check both selected

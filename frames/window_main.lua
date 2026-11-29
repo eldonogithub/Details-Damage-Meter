@@ -1607,14 +1607,14 @@ end
 local icon_frame_on_click_down = function(self)
 	local instanceID = self.instance_id
 	local instanceObject = Details:GetInstance(instanceID)
-	self:GetParent():GetParent().icone_classe:SetPoint("left", self:GetParent():GetParent(), "left", instanceObject.row_info.icon_offset[1] + 1, instanceObject.row_info.icon_offset[2] + -1)
+	self.row.icone_classe:SetPoint("left", self.row, "left", instanceObject.row_info.icon_offset[1] + 1, instanceObject.row_info.icon_offset[2] + -1)
 end
 
 local icon_frame_on_click_up = function(self, button)
 
 	local instanceID = self.instance_id
 	local instanceObject = Details:GetInstance(instanceID)
-	self:GetParent():GetParent().icone_classe:SetPoint("left", self:GetParent():GetParent(), "left", instanceObject.row_info.icon_offset[1], instanceObject.row_info.icon_offset[2])
+	self.row.icone_classe:SetPoint("left", self.row, "left", instanceObject.row_info.icon_offset[1], instanceObject.row_info.icon_offset[2])
 
 	if (button == "LeftButton") then
 		--open the rank panel
@@ -3379,7 +3379,7 @@ function gump:CreateNewLine(instance, index)
 	iconHightlight:Hide()
 	newLine.iconHighlight = iconHightlight
 
-	local iconFrame = CreateFrame("frame", "DetailsBarra_IconFrame_" .. instance.meu_id .. "_" .. index, newLine.statusbar)
+	local iconFrame = CreateFrame("frame", "DetailsBarra_IconFrame_" .. instance.meu_id .. "_" .. index, newLine)
 	iconFrame:SetPoint("topleft", classIcon, "topleft")
 	iconFrame:SetPoint("bottomright", classIcon, "bottomright")
 	iconFrame:SetFrameLevel(newLine.statusbar:GetFrameLevel()+1)
@@ -4662,6 +4662,9 @@ function Details:SetWindowAlphaForCombat(enteringInCombat, trueHide, alphaAmount
 		if not Details:IsUsingBlizzardAPI() then
 			Details.FadeHandler.Fader(self.rowframe, "ALPHAANIM", parseRowFrameAlpha(rowsamount))
 			Details.FadeHandler.Fader(self.baseframe, "ALPHAANIM", rowsamount)
+		else
+			self.rowframe:SetFrameAlpha(rowsamount)
+			self.baseframe:SetAlpha(rowsamount)
 		end
 	end
 
@@ -7836,12 +7839,16 @@ function Details:AttributeMenu(enabled, pos_x, pos_y, font, size, color, side, s
 	--font face
 	local fontPath = SharedMedia:Fetch("font", font)
 	Details:SetFontFace(titleBarFontString, fontPath)
-	if fontPath:find("FRIZQT__.TTF") then
-		C_Timer.After(1, function()
-			fontPath = SharedMedia:Fetch("font", font)
-			Details:SetFontFace(titleBarFontString, fontPath)
-		end)
-	end
+	--the game can refuse a font file it has not loaded yet, and keeps the old font without an error, so picking a
+	--font only worked some of the time. the font is applied again a moment later, by then the file is loaded.
+	--this also covers a font from another addon not registered yet, the font library hands back friz quadrata then.
+	--the font stored at that moment is used, so a quick second pick is not undone by the first one
+	C_Timer.After(1, function()
+		local currentFontString = self:GetTitleBarFontString()
+		if (currentFontString) then
+			Details:SetFontFace(currentFontString, SharedMedia:Fetch("font", self.attribute_text.text_face))
+		end
+	end)
 
 	--font size
 	Details:SetFontSize(titleBarFontString, size)
